@@ -20,3 +20,18 @@
 3. Tata letak formulir dibuat agar mudah dibaca dan digunakan. Widget Padding dan SizedBox mengatur jarak antar input, sedangkan SingleChildScrollView memungkinkan halaman digulir ketika layar terbatas.
 
 4. GlobalKey digunakan untuk mengelola dan memeriksa kondisi formulir, sedangkan validator dan validate() digunakan untuk memvalidasi input sebelum disimpan. Contohnya, nama yang hanya berisi spasi akan ditolak karena tidak dianggap sebagai nama yang valid. Validasi diperlukan karena papan ketik tidak dapat memastikan kebenaran data yang dimasukkan.
+
+### Tugas 9
+1. `@JsonSerializable(fieldRename: FieldRename.snake)` digunakan agar nama field pada Dart otomatis diubah menjadi format snake_case sesuai kebutuhan API. Sementara itu, `@JsonKey(includeToJson: false)` digunakan agar field tertentu tidak ikut dikirim dalam JSON. Pendekatan ini membuat struktur data lebih konsisten dan mengurangi kesalahan penulisan key. Contohnya, bug dapat terjadi ketika nama field `userName` dikirim, padahal backend mengharapkan `user_name`.
+
+2. `Future` harus diinisialisasi di dalam `initState()` agar proses pengambilan data hanya dijalankan sekali ketika halaman pertama kali dibuat. Jika dibuat di dalam `build()`, Future dapat dibuat ulang setiap kali widget melakukan rebuild sehingga API dipanggil berulang kali. Sementara itu, `ApiClient` sebaiknya melempar `ApiException` ketika respons HTTP bukan 2xx agar kesalahan dapat diketahui dan ditangani dengan jelas, bukan menghasilkan `null` yang berpotensi menyebabkan error ketika data digunakan.
+
+3. `SessionAuthentication` pada Django menggunakan session dan cookie untuk mengenali pengguna, sedangkan `TokenAuthentication` pada DRF menggunakan token yang dikirim melalui HTTP header. `myportfolio_mobile` menggunakan `TokenAuthentication` karena aplikasi mobile membutuhkan metode autentikasi melalui token. Sementara itu, `SessionAuthentication` tetap diaktifkan pada backend Django agar autentikasi berbasis session tetap dapat digunakan, misalnya melalui browser.
+
+4. `build` menjalankan reusable workflow `flutter_package.yml@v2` dari VeryGoodOpenSource untuk memeriksa kualitas kode secara otomatis. Pemeriksaan yang dijalankan meliputi instalasi dependencies, formatting menggunakan `dart format`, analisis kode menggunakan `flutter analyze`, serta pengujian menggunakan `very_good test` yang juga mengumpulkan code coverage. Workflow ini juga menjalankan perintah `build_runner` melalui bagian `setup`. Pada konfigurasi ini, file `*.g.dart` dikecualikan dari perhitungan coverage dan batas minimum coverage diatur menjadi 0%.
+
+   Selanjutnya, job `build_apk` dijalankan setelah job `build` berhasil. Job ini melakukan checkout repository, memasang Flutter stable, menginstal dependencies, menjalankan `build_runner`, kemudian membangun aplikasi menggunakan `flutter build apk --release`. Hasil APK diunggah sebagai artifact dengan nama `app-release-apk`.
+
+   File `*.g.dart` dimasukkan ke dalam `.gitignore` karena merupakan file hasil generate yang dapat dibuat kembali menggunakan `build_runner`. Dengan demikian, file tersebut tidak perlu disimpan secara manual di repository. CI tetap dapat menggunakannya karena proses generate dijalankan kembali sebelum aplikasi dianalisis dan dibangun.
+
+   dart format lib; git add .; git commit -m "docs: add Tugas 9 setup, CI badge, reflective answers, and AI disclosure"; git push; git log -1 --format=%H
