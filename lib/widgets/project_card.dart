@@ -5,6 +5,7 @@ import 'package:myportofolio_mobile/screens/project_list_screen.dart';
 import 'package:myportofolio_mobile/services/auth_state.dart';
 import 'package:myportofolio_mobile/widgets/auth_guard.dart';
 import 'package:provider/provider.dart';
+import 'package:myportofolio_mobile/screens/certification_list_screen.dart';
 
 class ItemHomepage {
   final String name;
@@ -54,8 +55,21 @@ class ItemCard extends StatelessWidget {
               ),
             );
 
-          // Tambah Certification
-          if (name.contains('certification')) {
+                    // Lihat daftar Certification (publik, tanpa login)
+          if (name.contains('lihat') && name.contains('certification')) {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => const CertificationListScreen(),
+              ),
+            );
+            return;
+          }
+
+          // Tambah Certification (wajib login)
+          if (name.contains('tambah') && name.contains('certification')) {
+            final ok = await ensureLoggedIn(context);
+            if (!ok || !context.mounted) return;
             Navigator.push(
               context,
               MaterialPageRoute(

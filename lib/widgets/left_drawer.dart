@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:myportofolio_mobile/screens/certification_form.dart';
+import 'package:myportofolio_mobile/screens/certification_list_screen.dart';
 import 'package:myportofolio_mobile/screens/login_screen.dart';
 import 'package:myportofolio_mobile/screens/menu.dart';
 import 'package:myportofolio_mobile/screens/project_form.dart';
@@ -75,10 +76,24 @@ class LeftDrawer extends StatelessWidget {
               );
             },
           ),
+                    ListTile(
+            leading: const Icon(Icons.verified_outlined),
+            title: const Text('Certifications'),
+            onTap: () {
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const CertificationListScreen(),
+                ),
+              );
+            },
+          ),
           ListTile(
             leading: const Icon(Icons.workspace_premium),
             title: const Text('Add Certification'),
-            onTap: () {
+            onTap: () async {
+              final ok = await ensureLoggedIn(context);
+              if (!ok || !context.mounted) return;
               Navigator.pushReplacement(
                 context,
                 MaterialPageRoute(
