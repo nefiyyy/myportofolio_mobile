@@ -55,7 +55,7 @@ class ItemCard extends StatelessWidget {
               ),
             );
 
-                    // Lihat daftar Certification (publik, tanpa login)
+          // Lihat daftar Certification (publik, tanpa login)
           if (name.contains('lihat') && name.contains('certification')) {
             Navigator.push(
               context,

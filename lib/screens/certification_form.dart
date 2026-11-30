@@ -1,5 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:myportofolio_mobile/models/certification.dart';
+import 'package:myportofolio_mobile/screens/certification_list_screen.dart';
+import 'package:myportofolio_mobile/services/api_client.dart';
+import 'package:myportofolio_mobile/services/auth_state.dart';
+import 'package:myportofolio_mobile/widgets/auth_guard.dart';
 import 'package:myportofolio_mobile/widgets/left_drawer.dart';
+import 'package:provider/provider.dart';
 
 class CertificationFormPage extends StatefulWidget {
   const CertificationFormPage({super.key});
@@ -15,6 +21,7 @@ class _CertificationFormPageState extends State<CertificationFormPage> {
   String _issuer = "";
   DateTime? _issueDate;
   String _link = "";
+  bool _isSubmitting = false;
 
   // buat nampilin tanggal yang dipilih di kolom tanggal
   final TextEditingController _dateController = TextEditingController();
@@ -39,6 +46,76 @@ class _CertificationFormPageState extends State<CertificationFormPage> {
         _issueDate = picked;
         _dateController.text = _formatDate(picked);
       });
+    }
+  }
+
+  // Django DateField cuma mau format "2026-11-30"
+  String _toApiDate(DateTime d) =>
+      '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  Future<void> _submit() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    final ok = await ensureLoggedIn(context);
+    if (!ok || !mounted) return;
+
+    final token = context.read<AuthState>().token!;
+    final newCertification = Certification(
+      title: _name.trim(),
+      issuer: _issuer.trim(),
+      issuedAt: _toApiDate(_issueDate!),
+      credentialUrl: _link.trim(),
+    );
+
+    setState(() => _isSubmitting = true);
+    try {
+      final created = await context.read<ApiClient>().createCertification(
+        newCertification,
+        token: token,
+      );
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Sertifikat berhasil disimpan!'),
+          content: Text(
+            'Nama: ${created.title}\n'
+            'Penerbit: ${created.issuer}\n'
+            'Tanggal: ${created.issuedAt}',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('OK'),
+            ),
+          ],
+        ),
+      );
+      if (!mounted) return;
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const CertificationListScreen()),
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      if (e.statusCode == 401) {
+        await context.read<AuthState>().logout();
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Sesi kamu sudah habis, silakan login lagi.'),
+          ),
+        );
+        await ensureLoggedIn(context);
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Gagal menyimpan sertifikat (${e.statusCode})'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
     }
   }
 
@@ -149,42 +226,14 @@ class _CertificationFormPageState extends State<CertificationFormPage> {
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                 ),
-                onPressed: () {
-                  if (_formKey.currentState!.validate()) {
-                    showDialog(
-                      context: context,
-                      builder: (context) {
-                        return AlertDialog(
-                          title: const Text("Sertifikat berhasil disimpan!"),
-                          content: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text("Nama: ${_name.trim()}"),
-                              Text("Penerbit: ${_issuer.trim()}"),
-                              Text("Tanggal: ${_formatDate(_issueDate!)}"),
-                              Text(
-                                "Link: ${_link.trim().isEmpty ? '-' : _link.trim()}",
-                              ),
-                            ],
-                          ),
-                          actions: [
-                            TextButton(
-                              child: const Text("OK"),
-                              onPressed: () {
-                                Navigator.pop(context);
-                                _formKey.currentState!.reset();
-                                _dateController.clear();
-                                setState(() => _issueDate = null);
-                              },
-                            ),
-                          ],
-                        );
-                      },
-                    );
-                  }
-                },
-                child: const Text("Simpan"),
+                onPressed: _isSubmitting ? null : _submit,
+                child: _isSubmitting
+                    ? const SizedBox(
+                        height: 20,
+                        width: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Text('Simpan'),
               ),
             ],
           ),

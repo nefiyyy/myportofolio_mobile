@@ -76,7 +76,7 @@ class LeftDrawer extends StatelessWidget {
               );
             },
           ),
-                    ListTile(
+          ListTile(
             leading: const Icon(Icons.verified_outlined),
             title: const Text('Certifications'),
             onTap: () {
